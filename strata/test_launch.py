@@ -1,5 +1,35 @@
+import subprocess
 import unittest
-from launch import prepare_config
+from unittest.mock import patch
+
+from launch import prepare_config, query_available_gpus
+
+
+class GPUQueryTest(unittest.TestCase):
+    @patch("launch.subprocess.run")
+    def test_reads_gpu_rows_from_stdout(self, run):
+        run.return_value = subprocess.CompletedProcess(
+            "nvidia-smi", 0, stdout="0, 24512\n2, 19996\n", stderr="Warning\n"
+        )
+        self.assertEqual(query_available_gpus(), [(0, 24512), (2, 19996)])
+
+    @patch("launch.subprocess.run")
+    def test_reports_driver_mismatch_instead_of_parsing_failed_output(self, run):
+        run.return_value = subprocess.CompletedProcess(
+            "nvidia-smi",
+            18,
+            stdout="Failed to initialize NVML: Driver/library version mismatch\n",
+            stderr="NVML library version: 580.196\n",
+        )
+        with self.assertRaises(SystemExit) as failure:
+            query_available_gpus()
+        self.assertEqual(
+            str(failure.exception),
+            "Strata could not query NVIDIA GPUs (nvidia-smi exit 18).\n"
+            "Failed to initialize NVML: Driver/library version mismatch\n"
+            "NVML library version: 580.196",
+        )
+
 
 class LaunchTest(unittest.TestCase):
     def test_occupied_gpu_and_context(self):

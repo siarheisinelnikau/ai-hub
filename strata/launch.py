@@ -11,6 +11,21 @@ CONFIG = os.environ.get("STRATA_INSTALL_CONFIG", "strata-unsloth-ud-iq4_xs.json"
 ROOT = Path("/srv/ai/strata")
 STATE = Path("/srv/ai-hub/state") / (MID + ".json")
 
+
+def query_available_gpus():
+    result = subprocess.run(
+        ["nvidia-smi", "--query-gpu=index,memory.free", "--format=csv,noheader,nounits"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode:
+        message = f"Strata could not query NVIDIA GPUs (nvidia-smi exit {result.returncode})."
+        details = "\n".join(filter(None, (result.stdout.strip(), result.stderr.strip())))
+        raise SystemExit(f"{message}\n{details}".rstrip())
+    return [tuple(map(int, line.split(","))) for line in result.stdout.splitlines()]
+
+
 def prepare_config(state, config, available, key):
     count = int(state.get("gpus", 4))
     context = int(state.get("ctx", 262144))
@@ -52,9 +67,7 @@ def main():
     key = (Path("/srv/ai-hub/keys") / MID).read_text().strip()
     if len(key) < 32:
         raise ValueError("Missing private Strata API key")
-    rows = subprocess.check_output(["nvidia-smi", "--query-gpu=index,memory.free", "--format=csv,noheader,nounits"], text=True)
-    available = [tuple(map(int, line.split(","))) for line in rows.splitlines()]
-    state, config = prepare_config(state, config, available, key)
+    state, config = prepare_config(state, config, query_available_gpus(), key)
     STATE.write_text(json.dumps(state, indent=2) + "\n")
     runtime = ROOT / (MID + ".runtime.json")
     # The runtime config contains the key; create it private before writing.

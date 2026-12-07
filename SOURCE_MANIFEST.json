@@ -922,7 +922,7 @@
     },
     {
       "path": "strata/launch.py",
-      "sha256": "dfb77e1ae2047face3738785262968e2eccedd10e8b184ff2fe29fa249df266e"
+      "sha256": "d75002c82670db12eaa58a9e8bda2d1820c90966f20ad0633a01539e9054a832"
     },
     {
       "path": "strata/prepare_server.py",
@@ -934,7 +934,7 @@
     },
     {
       "path": "strata/test_launch.py",
-      "sha256": "105f495ae6e5c526d869094339ee827a377a3635c1de68e62aa8b3649b85aef2"
+      "sha256": "82ed74bd1f0b52d8a56c76ded7f722c3a27e1c186b979f1b2f0333e2577b4b2f"
     },
     {
       "path": "tests/frontend.test.cjs",
